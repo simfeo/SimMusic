@@ -57,12 +57,12 @@ Sim Music plays the audio files stored on your device. It does not stream music.
 ## Release notes (en-US)
 
 <en-US>
-First release of Sim Music.
-• Play your music by folders, in one list or as a tree
-• Letter bar, search, and Tracks, Albums, Artists and Folders tabs
-• Full player, mini player, widget and Android Auto
-• Long-press selection and a track menu with details, share, ringtone and delete
-• Eight accent colors, light and dark theme, ten languages
+• Playlists: finds the M3U, M3U8 and PLS files on your phone; create and edit your own
+• Favorites: tap the heart in the player or track menu
+• Equalizer with presets and band sliders
+• The player now reopens with your last queue, track and position
+• Playlists and favorites in Android Auto
+• The letter bar hides when the list fits on the screen
 </en-US>
 
 ## Store settings
