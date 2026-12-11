@@ -382,21 +382,26 @@ private fun MissingRow(raw: String) {
     }
 }
 
-/** `indexLabels[i]` is the sort label of lazy item `indexOffset + i`; empty means no index bar. */
+/**
+ * `indexLabels[i]` is the sort label of lazy item `indexOffset + i`; empty means no index bar.
+ * A list that fits on the screen gets none either, since there is nowhere to jump.
+ */
 @Composable
 private fun CardList(indexLabels: List<String> = emptyList(), indexOffset: Int = 0, content: LazyListScope.() -> Unit) {
     val state = rememberLazyListState()
     val alphabet = stringResource(R.string.index_chars)
     val index = remember(indexLabels, alphabet) { sections(indexLabels, alphabet, indexOffset) }
+    val scrolls by remember { derivedStateOf { state.canScrollForward || state.canScrollBackward } }
+    val showIndex = scrolls && index.isNotEmpty()
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             // 30dp kept clear at the end so rows never run under the letter bar.
-            Modifier.fillMaxSize().padding(start = 12.dp, end = if (index.isNotEmpty()) 30.dp else 12.dp),
+            Modifier.fillMaxSize().padding(start = 12.dp, end = if (showIndex) 30.dp else 12.dp),
             state = state,
             contentPadding = PaddingValues(bottom = 16.dp),
             content = content,
         )
-        IndexBar(index, state, Modifier.align(Alignment.TopEnd))
+        if (showIndex) IndexBar(index, state, Modifier.align(Alignment.TopEnd))
     }
 }
 
