@@ -4,6 +4,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -31,6 +34,16 @@ class PlaybackService : MediaLibraryService() {
     private var session: MediaLibrarySession? = null
     private val io = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
     private var lastSearch: List<MediaItem> = emptyList()
+    private val handler = Handler(Looper.getMainLooper())
+
+    /** A killed process never gets to save on its way out, so the position is kept fresh while playing. */
+    private val savePosition = object : Runnable {
+        override fun run() {
+            val p = session?.player ?: return
+            Resume.savePosition(this@PlaybackService, p)
+            if (p.isPlaying) handler.postDelayed(this, SAVE_EVERY_MS)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -51,13 +64,37 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
                 PlayerWidget.update(this@PlaybackService, player)
+                if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
+                    handler.removeCallbacks(savePosition)
+                    if (player.isPlaying) handler.postDelayed(savePosition, SAVE_EVERY_MS)
+                }
                 if (events.containsAny(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED)) updateButtons(s, player)
-                if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED)) {
+                if (events.containsAny(
+                        Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED,
+                        Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
+                    )) {
                     Resume.save(this@PlaybackService, player)
                 }
             }
         })
         updateButtons(s, player)
+        restoreLast(player)
+    }
+
+    /**
+     * Opening the app shows what was played last, paused. The player is left unprepared on purpose:
+     * a prepared one would put up a media notification before the user pressed anything.
+     */
+    private fun restoreLast(player: Player) {
+        if (!Resume.exists(this)) return
+        io.execute {
+            val last = runCatching { Resume.load(this, LibraryStore.get(this)) }.getOrNull() ?: return@execute
+            ContextCompat.getMainExecutor(this).execute {
+                if (session == null || player.mediaItemCount > 0 || last.mediaItems.isEmpty()) return@execute
+                Resume.applyModes(this, player)
+                player.setMediaItems(last.mediaItems, last.startIndex, last.startPositionMs)
+            }
+        }
     }
 
     /** Shuffle and repeat as session buttons, so the car screen and the notification show them. */
@@ -83,6 +120,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(savePosition)
         session?.run { Resume.save(this@PlaybackService, player); player.release(); release() }
         session = null
         io.shutdown()
@@ -193,17 +231,20 @@ class PlaybackService : MediaLibraryService() {
         override fun onPlaybackResumption(
             mediaSession: MediaSession, controller: MediaSession.ControllerInfo,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = io.submit<MediaSession.MediaItemsWithStartPosition> {
-            Resume.load(ctx, LibraryStore.get(ctx))
+            Resume.load(ctx, LibraryStore.get(ctx)).also {
+                ContextCompat.getMainExecutor(ctx).execute { Resume.applyModes(ctx, mediaSession.player) }
+            }
         }
     }
 
     companion object {
+        private const val SAVE_EVERY_MS = 5000L
         private val CMD_SHUFFLE = SessionCommand("com.idimus.simmusic.SHUFFLE", Bundle.EMPTY)
         private val CMD_REPEAT = SessionCommand("com.idimus.simmusic.REPEAT", Bundle.EMPTY)
     }
 }
 
-/** Remembers the queue, current track and position so playback can resume later. */
+/** Remembers the queue, current track, position, shuffle and repeat so playback can resume later. */
 object Resume {
     private fun prefs(c: Context) = c.getSharedPreferences("resume", Context.MODE_PRIVATE)
 
@@ -214,17 +255,32 @@ object Resume {
             .putString("ids", ids)
             .putInt("index", p.currentMediaItemIndex)
             .putLong("position", p.currentPosition.coerceAtLeast(0))
+            .putBoolean("shuffle", p.shuffleModeEnabled)
+            .putInt("repeat", p.repeatMode)
             .apply()
+    }
+
+    /** The cheap part of [save], without rebuilding the whole queue string. */
+    fun savePosition(c: Context, p: Player) {
+        if (p.mediaItemCount > 0) prefs(c).edit().putLong("position", p.currentPosition.coerceAtLeast(0)).apply()
+    }
+
+    fun exists(c: Context) = !prefs(c).getString("ids", null).isNullOrEmpty()
+
+    fun applyModes(c: Context, p: Player) {
+        p.shuffleModeEnabled = prefs(c).getBoolean("shuffle", false)
+        p.repeatMode = prefs(c).getInt("repeat", Player.REPEAT_MODE_OFF)
     }
 
     fun load(c: Context, lib: Library): MediaSession.MediaItemsWithStartPosition {
         val p = prefs(c)
         val ids = p.getString("ids", null).orEmpty().split(',').mapNotNull { it.toLongOrNull() }
         val saved = p.getInt("index", 0)
-        val savedId = ids.getOrNull(saved)
-        // Files deleted since then are skipped; the current track is found again by id.
-        val tracks = ids.mapNotNull { lib.byId[it] }
-        val index = tracks.indexOfFirst { it.id == savedId }
+        // Files deleted since then are skipped. The current one is found by its old place, not its id:
+        // a playlist may hold the same track twice.
+        val kept = ids.withIndex().filter { lib.byId.containsKey(it.value) }
+        val tracks = kept.map { lib.byId.getValue(it.value) }
+        val index = kept.indexOfFirst { it.index == saved }
         return MediaSession.MediaItemsWithStartPosition(
             tracks.map { it.toMediaItem() },
             index.coerceAtLeast(0),

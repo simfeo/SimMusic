@@ -60,7 +60,7 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         }, ContextCompat.getMainExecutor(app))
         viewModelScope.launch {
             while (true) {
-                controller?.let { position = it.currentPosition; duration = it.duration.coerceAtLeast(0) }
+                controller?.let { position = it.currentPosition; duration = durationOf(it) }
                 delay(500)
             }
         }
@@ -124,8 +124,12 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         queue = order.map { p.getMediaItemAt(it) }
         queueIndex = order.indexOf(p.currentMediaItemIndex).coerceAtLeast(0)
         position = p.currentPosition
-        duration = p.duration.coerceAtLeast(0)
+        duration = durationOf(p)
     }
+
+    /** A restored queue is not prepared yet, so the player has no duration; the library does. */
+    private fun durationOf(p: Player): Long =
+        p.duration.takeIf { it > 0 } ?: p.currentMediaItem?.mediaId?.toLongOrNull()?.let { library?.byId?.get(it)?.durationMs } ?: 0
 
     fun play(tracks: List<Track>, start: Int = 0, shuffled: Boolean = false) {
         val c = controller ?: return
@@ -149,7 +153,7 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
     fun removeQueueAt(pos: Int) = controller?.run { queueOrder.getOrNull(pos)?.let { removeMediaItem(it) } }
 
     /** `pos` is a position in the play-order [queue]. */
-    fun jumpTo(pos: Int) = controller?.run { queueOrder.getOrNull(pos)?.let { seekTo(it, 0); play() } }
+    fun jumpTo(pos: Int) = controller?.run { queueOrder.getOrNull(pos)?.let { seekTo(it, 0); if (playbackState == Player.STATE_IDLE) prepare(); play() } }
     fun toggleShuffle() = controller?.run { shuffleModeEnabled = !shuffleModeEnabled }
     fun cycleRepeat() = controller?.run {
         repeatMode = when (repeatMode) {

@@ -50,7 +50,7 @@ class PlayerWidget : AppWidgetProvider() {
                         Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
                         else -> Player.REPEAT_MODE_OFF
                     }
-                    ACTION_JUMP -> intent.getIntExtra(EXTRA_INDEX, -1).takeIf { it in 0 until c.mediaItemCount }?.let { c.seekTo(it, 0); c.play() }
+                    ACTION_JUMP -> intent.getIntExtra(EXTRA_INDEX, -1).takeIf { it in 0 until c.mediaItemCount }?.let { c.seekTo(it, 0); if (c.playbackState == Player.STATE_IDLE) c.prepare(); c.play() }
                     else -> if (c.isPlaying) c.pause() else { if (c.playbackState == Player.STATE_IDLE) c.prepare(); c.play() }
                 }
                 c.release()
