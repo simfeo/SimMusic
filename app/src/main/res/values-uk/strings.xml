@@ -124,4 +124,17 @@
     <string name="favorites">Улюблені</string>
     <string name="add_to_favorites">Додати до улюблених</string>
     <string name="remove_from_favorites">Прибрати з улюблених</string>
+    <string name="equalizer">Еквалайзер</string>
+    <string name="eq_off">Вимкнено</string>
+    <string name="eq_custom">Власний</string>
+    <string name="eq_flat">Рівний</string>
+    <string name="eq_bass">Більше басів</string>
+    <string name="eq_treble">Більше високих</string>
+    <string name="eq_vocal">Вокал</string>
+    <string name="eq_rock">Рок</string>
+    <string name="eq_pop">Поп</string>
+    <string name="eq_jazz">Джаз</string>
+    <string name="eq_classical">Класика</string>
+    <string name="eq_electronic">Електронна</string>
+    <string name="eq_unsupported">На цьому телефоні немає еквалайзера.</string>
 </resources>

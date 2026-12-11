@@ -97,6 +97,7 @@ private val audioPermission =
 private sealed interface Screen {
     data class FolderView(val path: String, val flat: Boolean) : Screen
     data object Settings : Screen
+    data object Equalizer : Screen
     data class AlbumView(val id: Long) : Screen
     data class ArtistView(val name: String) : Screen
     data object Search : Screen
@@ -158,7 +159,8 @@ private fun App(vm: MusicViewModel = viewModel()) {
                 lib == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
                 else -> when (val s = stack.lastOrNull()) {
                     null -> Home(lib, vm, tab, { tab = it }, { stack += it })
-                    Screen.Settings -> SettingsScreen(vm) { stack.removeAt(stack.lastIndex) }
+                    Screen.Settings -> SettingsScreen(vm, { stack.removeAt(stack.lastIndex) }) { stack += Screen.Equalizer }
+                    Screen.Equalizer -> EqualizerScreen { stack.removeAt(stack.lastIndex) }
                     is Screen.FolderView -> FolderScreen(lib, s.path, s.flat, vm, { stack.removeAt(stack.lastIndex) }) { stack += it }
                     is Screen.AlbumView -> lib.albums.firstOrNull { it.id == s.id }?.let { a ->
                         TrackListScreen(a.name, a.artist, a.tracks, false, vm) { stack.removeAt(stack.lastIndex) }
@@ -206,7 +208,7 @@ private fun App(vm: MusicViewModel = viewModel()) {
             }
         }
         AnimatedVisibility(playerOpen, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-            FullPlayer(vm) { playerOpen = false }
+            FullPlayer(vm, { playerOpen = false; if (stack.lastOrNull() != Screen.Equalizer) stack += Screen.Equalizer }) { playerOpen = false }
         }
     }
     }
@@ -670,7 +672,7 @@ private fun MiniButton(icon: ImageVector, onClick: () -> Unit) {
 }
 
 @Composable
-private fun FullPlayer(vm: MusicViewModel, onClose: () -> Unit) {
+private fun FullPlayer(vm: MusicViewModel, onEqualizer: () -> Unit, onClose: () -> Unit) {
     val item = vm.current
     var showQueue by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -692,6 +694,9 @@ private fun FullPlayer(vm: MusicViewModel, onClose: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClose, Modifier.offset(x = (-12).dp)) { Icon(Icons.Rounded.KeyboardArrowDown, null, tint = SevenColors.text(), modifier = Modifier.size(30.dp)) }
             Spacer(Modifier.weight(1f))
+            IconButton(onEqualizer) {
+                Icon(Icons.Rounded.Equalizer, stringResource(R.string.equalizer), tint = if (Eq.enabled) SevenColors.accent else SevenColors.text())
+            }
             IconButton({ showQueue = !showQueue }) {
                 Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.queue), tint = if (showQueue) SevenColors.accent else SevenColors.text())
             }

@@ -3,6 +3,7 @@ package com.idimus.simmusic
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -56,6 +57,12 @@ class PlaybackService : MediaLibraryService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+        // Our own session id, known up front, so the equalizer can attach before anything plays.
+        val audioSession = getSystemService(AudioManager::class.java).generateAudioSessionId()
+        if (audioSession > 0) {
+            player.audioSessionId = audioSession
+            Eq.attach(this, audioSession)
+        }
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
@@ -122,6 +129,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         handler.removeCallbacks(savePosition)
         session?.run { Resume.save(this@PlaybackService, player); player.release(); release() }
+        Eq.release()
         session = null
         io.shutdown()
         super.onDestroy()

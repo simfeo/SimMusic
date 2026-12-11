@@ -119,4 +119,17 @@
     <string name="favorites">Preferiti</string>
     <string name="add_to_favorites">Aggiungi ai preferiti</string>
     <string name="remove_from_favorites">Rimuovi dai preferiti</string>
+    <string name="equalizer">Equalizzatore</string>
+    <string name="eq_off">Disattivato</string>
+    <string name="eq_custom">Personalizzato</string>
+    <string name="eq_flat">Piatto</string>
+    <string name="eq_bass">Più bassi</string>
+    <string name="eq_treble">Più alti</string>
+    <string name="eq_vocal">Voce</string>
+    <string name="eq_rock">Rock</string>
+    <string name="eq_pop">Pop</string>
+    <string name="eq_jazz">Jazz</string>
+    <string name="eq_classical">Classica</string>
+    <string name="eq_electronic">Elettronica</string>
+    <string name="eq_unsupported">Questo telefono non ha un equalizzatore.</string>
 </resources>

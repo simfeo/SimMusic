@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.sp
 
 /** Settings: section headers over white rounded cards. */
 @Composable
-fun SettingsScreen(vm: MusicViewModel, onBack: () -> Unit) {
+fun SettingsScreen(vm: MusicViewModel, onBack: () -> Unit, openEqualizer: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = SevenColors.text()) }
@@ -98,6 +98,10 @@ fun SettingsScreen(vm: MusicViewModel, onBack: () -> Unit) {
 
         Header(R.string.playback)
         Card {
+            Row(Modifier.fillMaxWidth().clickable(onClick = openEqualizer).padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.equalizer), color = SevenColors.text(), fontSize = 17.sp, modifier = Modifier.weight(1f))
+                Text(stringResource(if (Eq.enabled) Eq.preset?.label ?: R.string.eq_custom else R.string.eq_off), color = SevenColors.secondaryText(), fontSize = 15.sp)
+            }
             Row(
                 Modifier.fillMaxWidth().clickable(enabled = vm.folderTree) { vm.updateIncludeSubfolders(!vm.includeSubfolders) }
                     .padding(horizontal = 20.dp, vertical = 14.dp),
@@ -108,7 +112,7 @@ fun SettingsScreen(vm: MusicViewModel, onBack: () -> Unit) {
                     Text(stringResource(R.string.include_subfolders_summary), color = SevenColors.secondaryText(), fontSize = 14.sp)
                 }
                 Switch(vm.includeSubfolders, { vm.updateIncludeSubfolders(it) }, enabled = vm.folderTree,
-                    colors = SwitchDefaults.colors(checkedTrackColor = SevenColors.accent))
+                    colors = SwitchDefaults.colors(checkedTrackColor = SevenColors.accent, checkedThumbColor = SevenColors.onAccent))
             }
         }
 

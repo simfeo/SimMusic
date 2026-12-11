@@ -109,4 +109,17 @@
     <string name="favorites">お気に入り</string>
     <string name="add_to_favorites">お気に入りに追加</string>
     <string name="remove_from_favorites">お気に入りから削除</string>
+    <string name="equalizer">イコライザー</string>
+    <string name="eq_off">オフ</string>
+    <string name="eq_custom">カスタム</string>
+    <string name="eq_flat">フラット</string>
+    <string name="eq_bass">低音強調</string>
+    <string name="eq_treble">高音強調</string>
+    <string name="eq_vocal">ボーカル</string>
+    <string name="eq_rock">ロック</string>
+    <string name="eq_pop">ポップ</string>
+    <string name="eq_jazz">ジャズ</string>
+    <string name="eq_classical">クラシック</string>
+    <string name="eq_electronic">エレクトロニック</string>
+    <string name="eq_unsupported">このスマートフォンにはイコライザーがありません。</string>
 </resources>

@@ -109,4 +109,17 @@
     <string name="favorites">收藏</string>
     <string name="add_to_favorites">添加到收藏</string>
     <string name="remove_from_favorites">取消收藏</string>
+    <string name="equalizer">均衡器</string>
+    <string name="eq_off">关闭</string>
+    <string name="eq_custom">自定义</string>
+    <string name="eq_flat">平直</string>
+    <string name="eq_bass">低音增强</string>
+    <string name="eq_treble">高音增强</string>
+    <string name="eq_vocal">人声</string>
+    <string name="eq_rock">摇滚</string>
+    <string name="eq_pop">流行</string>
+    <string name="eq_jazz">爵士</string>
+    <string name="eq_classical">古典</string>
+    <string name="eq_electronic">电子</string>
+    <string name="eq_unsupported">此手机没有均衡器。</string>
 </resources>

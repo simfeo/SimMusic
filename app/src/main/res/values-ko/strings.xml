@@ -109,4 +109,17 @@
     <string name="favorites">즐겨찾기</string>
     <string name="add_to_favorites">즐겨찾기에 추가</string>
     <string name="remove_from_favorites">즐겨찾기에서 삭제</string>
+    <string name="equalizer">이퀄라이저</string>
+    <string name="eq_off">꺼짐</string>
+    <string name="eq_custom">사용자 지정</string>
+    <string name="eq_flat">플랫</string>
+    <string name="eq_bass">저음 강조</string>
+    <string name="eq_treble">고음 강조</string>
+    <string name="eq_vocal">보컬</string>
+    <string name="eq_rock">록</string>
+    <string name="eq_pop">팝</string>
+    <string name="eq_jazz">재즈</string>
+    <string name="eq_classical">클래식</string>
+    <string name="eq_electronic">일렉트로닉</string>
+    <string name="eq_unsupported">이 휴대전화에는 이퀄라이저가 없습니다.</string>
 </resources>
