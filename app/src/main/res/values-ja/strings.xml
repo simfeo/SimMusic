@@ -105,4 +105,5 @@
     <plurals name="n_playlists">
         <item quantity="other">%d 件のプレイリスト</item>
     </plurals>
+    <string name="rate_app">Sim Musicを評価</string>
 </resources>

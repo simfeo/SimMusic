@@ -115,4 +115,5 @@
         <item quantity="many">%d playlist</item>
         <item quantity="other">%d playlist</item>
     </plurals>
+    <string name="rate_app">Valuta Sim Music</string>
 </resources>

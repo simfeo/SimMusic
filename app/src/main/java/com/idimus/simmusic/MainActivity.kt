@@ -76,6 +76,19 @@ class MainActivity : ComponentActivity() {
         Accent.load(this)
         setContent { SevenTheme { App() } }
     }
+
+    /** True while something is open over the tabs, so the rating prompt stays out of the way. */
+    var busy = false
+
+    override fun onResume() {
+        super.onResume()
+        Store.onResume(this) { !busy }
+    }
+
+    override fun onPause() {
+        Store.onPause()
+        super.onPause()
+    }
 }
 
 private val audioPermission =
@@ -120,6 +133,9 @@ private fun App(vm: MusicViewModel = viewModel()) {
         goAlbum = { id -> selection.clear(); playerOpen = false; stack += Screen.AlbumView(id) },
         goArtist = { name -> selection.clear(); playerOpen = false; stack += Screen.ArtistView(name) },
     )
+    SideEffect {
+        (context as? MainActivity)?.busy = playerOpen || stack.isNotEmpty() || selection.active || actions.dialogOpen
+    }
     // Leaving a screen or switching tabs ends a selection.
     LaunchedEffect(stack.size, tab) { selection.clear() }
 

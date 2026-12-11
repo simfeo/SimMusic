@@ -1,6 +1,6 @@
 # Sim Music Privacy Policy
 
-Last updated: November 27, 2026
+Last updated: December 11, 2026
 
 Sim Music is a music player for Android, developed by an independent developer (Sim).
 
@@ -29,6 +29,10 @@ When you use Sim Music in a car through Android Auto, your library and album art
 - **Modify system settings:** used only when you choose "Set as ringtone", and only after you allow it.
 
 Deleting a track always asks for your confirmation, and Android shows its own confirmation before any file is removed.
+
+## Rating the app
+
+The Google Play version may ask once whether you want to rate Sim Music. The rating window belongs to Google Play, and anything you enter there goes to Google under its own privacy policy. Sim Music does not see whether or how you rated. The GitHub version has no rating window.
 
 ## Children
 

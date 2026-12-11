@@ -114,6 +114,10 @@ class TrackActions(
     var grantsVersion by mutableStateOf(0)
     private var afterGrant: ((String) -> Unit)? = null
 
+    val dialogOpen
+        get() = details != null || pendingDelete.isNotEmpty() || addTo.isNotEmpty() || newPlaylistFor != null ||
+            deletePlaylistAsk != null || grantNeeded != null
+
     /** Opens the system folder picker; [then] gets the granted folder's path. */
     fun requestGrant(startAt: String?, then: (String) -> Unit = {}) {
         afterGrant = then

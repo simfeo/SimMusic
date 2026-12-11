@@ -120,4 +120,5 @@
         <item quantity="many">%d плейлистів</item>
         <item quantity="other">%d плейлиста</item>
     </plurals>
+    <string name="rate_app">Оцінити Sim Music</string>
 </resources>

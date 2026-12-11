@@ -105,4 +105,5 @@
     <plurals name="n_playlists">
         <item quantity="other">재생목록 %d개</item>
     </plurals>
+    <string name="rate_app">Sim Music 평가하기</string>
 </resources>

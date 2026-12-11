@@ -114,4 +114,5 @@
         <item quantity="one">%d lista</item>
         <item quantity="other">%d listas</item>
     </plurals>
+    <string name="rate_app">Valorar Sim Music</string>
 </resources>

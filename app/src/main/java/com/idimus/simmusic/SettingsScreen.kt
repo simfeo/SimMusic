@@ -137,6 +137,15 @@ fun SettingsScreen(vm: MusicViewModel, onBack: () -> Unit) {
                 Text(stringResource(R.string.add_folder), color = SevenColors.accent, fontSize = 17.sp)
             }
         }
+
+        if (Store.canRate) {
+            val context = LocalContext.current
+            Spacer(Modifier.height(24.dp))
+            Card {
+                Text(stringResource(R.string.rate_app), color = SevenColors.text(), fontSize = 17.sp,
+                    modifier = Modifier.fillMaxWidth().clickable { Store.openListing(context) }.padding(horizontal = 20.dp, vertical = 16.dp))
+            }
+        }
         Spacer(Modifier.height(24.dp))
     }
 }

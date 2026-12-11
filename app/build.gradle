@@ -48,6 +48,14 @@ android {
         }
     }
 
+    // Same app, two channels: the Play build adds the in-app rating prompt, the GitHub build stays
+    // free of Google libraries.
+    flavorDimensions 'store'
+    productFlavors {
+        play { dimension 'store' }
+        github { dimension 'store' }
+    }
+
     buildFeatures {
         compose true
     }
@@ -70,4 +78,7 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
     implementation 'androidx.media3:media3-exoplayer:1.8.0'
     implementation 'androidx.media3:media3-session:1.8.0'
+    playImplementation 'com.google.android.play:review:2.0.2'
+    // review pulls in an old Fragment that breaks registerForActivityResult; lint blocks the build.
+    playImplementation 'androidx.fragment:fragment:1.8.9'
 }
