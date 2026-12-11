@@ -10,7 +10,8 @@ import androidx.media3.session.MediaConstants
 /**
  * Browse tree for Android Auto and other media browsers.
  *
- *   root -> folders | albums | artists | tracks | playlists
+ *   root -> folders | playlists | albums | artists     Android Auto shows no more than four tabs
+ *   folders -> tracks, then the folders
  *   folder:<path>, album:<id>, artist:<name>, playlist:<path>   opened on tap; voice requests can still play them whole
  *   t:<trackId>@<parentId>                     a track that plays its parent list from that track
  *
@@ -34,17 +35,16 @@ object CarLibrary {
     fun children(c: Context, lib: Library, parentId: String): List<MediaItem> = when {
         parentId == ROOT -> listOf(
             browsable(FOLDERS, c.getString(R.string.tab_folders), null, MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, playable = false),
+            browsable(PLAYLISTS, c.getString(R.string.tab_playlists), null, MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS, playable = false),
             browsable(ALBUMS, c.getString(R.string.tab_albums), null, MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS, playable = false, grid = true),
             browsable(ARTISTS, c.getString(R.string.tab_artists), null, MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS, playable = false),
-            browsable(TRACKS, c.getString(R.string.tab_tracks), null, MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, playable = false),
-            browsable(PLAYLISTS, c.getString(R.string.tab_playlists), null, MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS, playable = false),
         )
         parentId == PLAYLISTS -> playlists(c, lib).map {
             val n = it.tracks.size
             browsable("playlist:${it.path}", if (it.isFavorites) c.getString(R.string.favorites) else it.name, c.resources.getQuantityString(R.plurals.n_tracks, n, n), MediaMetadata.MEDIA_TYPE_PLAYLIST,
                 art = it.tracks.firstOrNull()?.id?.let(::artUri))
         }
-        parentId == FOLDERS -> if (folderTree(c)) folderChildren(c, lib.browseRoot) else
+        parentId == FOLDERS -> listOf(allTracks(c, lib)) + if (folderTree(c)) folderChildren(c, lib.browseRoot) else
             lib.musicFoldersSorted(prefs(c).getBoolean("folder_sort_path", false)).map { folderItem(c, it) }
         parentId == ALBUMS -> lib.albums.map {
             browsable("album:${it.id}", it.name.ifEmpty { c.getString(R.string.unknown_album) }, it.artist, MediaMetadata.MEDIA_TYPE_ALBUM,
@@ -64,6 +64,7 @@ object CarLibrary {
 
     fun item(c: Context, lib: Library, id: String): MediaItem? = when {
         id == ROOT -> root(c)
+        id == TRACKS -> allTracks(c, lib)
         id.startsWith("t:") -> id.removePrefix("t:").substringBefore('@').toLongOrNull()?.let { lib.byId[it] }?.toMediaItem()
         else -> id.toLongOrNull()?.let { lib.byId[it] }?.toMediaItem()
             ?: children(c, lib, ROOT).firstOrNull { it.mediaId == id }
@@ -131,6 +132,10 @@ object CarLibrary {
 
     private fun folderChildren(c: Context, f: Folder): List<MediaItem> =
         f.subfolders.values.map { folderItem(c, it) } + trackItems(c, f.tracks, "folder:${f.path}")
+
+    private fun allTracks(c: Context, lib: Library): MediaItem = browsable(TRACKS, c.getString(R.string.tab_tracks),
+        c.resources.getQuantityString(R.plurals.n_tracks, lib.tracks.size, lib.tracks.size), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
+        art = lib.tracks.firstOrNull()?.id?.let(::artUri))
 
     private fun folderItem(c: Context, f: Folder): MediaItem {
         val n = f.totalCount()
