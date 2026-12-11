@@ -41,7 +41,7 @@ object CarLibrary {
         )
         parentId == PLAYLISTS -> playlists(c, lib).map {
             val n = it.tracks.size
-            browsable("playlist:${it.path}", it.name, c.resources.getQuantityString(R.plurals.n_tracks, n, n), MediaMetadata.MEDIA_TYPE_PLAYLIST,
+            browsable("playlist:${it.path}", if (it.isFavorites) c.getString(R.string.favorites) else it.name, c.resources.getQuantityString(R.plurals.n_tracks, n, n), MediaMetadata.MEDIA_TYPE_PLAYLIST,
                 art = it.tracks.firstOrNull()?.id?.let(::artUri))
         }
         parentId == FOLDERS -> if (folderTree(c)) folderChildren(c, lib.browseRoot) else

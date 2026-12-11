@@ -116,4 +116,7 @@
         <item quantity="other">%d playlists</item>
     </plurals>
     <string name="rate_app">Noter Sim Music</string>
+    <string name="favorites">Favoris</string>
+    <string name="add_to_favorites">Ajouter aux favoris</string>
+    <string name="remove_from_favorites">Retirer des favoris</string>
 </resources>

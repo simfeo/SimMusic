@@ -106,4 +106,7 @@
         <item quantity="other">%d 件のプレイリスト</item>
     </plurals>
     <string name="rate_app">Sim Musicを評価</string>
+    <string name="favorites">お気に入り</string>
+    <string name="add_to_favorites">お気に入りに追加</string>
+    <string name="remove_from_favorites">お気に入りから削除</string>
 </resources>

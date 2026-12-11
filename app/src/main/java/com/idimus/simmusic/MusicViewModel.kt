@@ -3,6 +3,7 @@ package com.idimus.simmusic
 import android.app.Application
 import android.content.ComponentName
 import android.net.Uri
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,8 @@ import androidx.media3.session.SessionToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 class MusicViewModel(app: Application) : AndroidViewModel(app) {
@@ -76,6 +79,14 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
     /** Bumped on every play or edit so the recent list in the picker recomposes. */
     var recentPlaylists by mutableStateOf(RecentPlaylists.get(app)); private set
 
+    val favorites: Playlist? get() = playlists.firstOrNull { it.isFavorites }
+    private val favoriteIds by derivedStateOf { favorites?.tracks.orEmpty().mapTo(HashSet()) { it.id } }
+    /** Hearts tapped but not written yet, so the icon answers at once while the file catches up. */
+    private var pendingFavorites by mutableStateOf<Map<Long, Boolean>>(emptyMap())
+
+    fun isFavorite(id: Long): Boolean = pendingFavorites[id] ?: (id in favoriteIds)
+    fun markFavorite(id: Long, on: Boolean?) { pendingFavorites = if (on == null) pendingFavorites - id else pendingFavorites + (id to on) }
+
     private fun touchPlaylist(path: String) {
         RecentPlaylists.touch(getApplication(), path)
         recentPlaylists = RecentPlaylists.get(getApplication())
@@ -86,13 +97,22 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         touchPlaylist(pl.path)
     }
 
-    /** Runs a playlist change off the main thread, then rereads the playlists so every screen updates. */
+    private val playlistEdits = Mutex()
+
+    /**
+     * Changes run one at a time: each starts from what the previous one saved, or a quick second
+     * edit would overwrite the first. Runs a playlist change off the main thread, then rereads the
+     * playlists so every screen updates.
+     */
     fun editPlaylists(touch: String?, op: (Application) -> PlaylistStore.Result, onDone: (PlaylistStore.Result) -> Unit) = viewModelScope.launch {
         val app = getApplication<Application>()
-        val r = withContext(Dispatchers.IO) { op(app) }
-        if (r == PlaylistStore.Result.Ok) {
-            library?.let { lib -> playlists = withContext(Dispatchers.IO) { PlaylistStore.reload(app, lib) } }
-            touch?.let(::touchPlaylist)
+        val r = playlistEdits.withLock {
+            withContext(Dispatchers.IO) { op(app) }.also {
+                if (it == PlaylistStore.Result.Ok) {
+                    library?.let { lib -> playlists = withContext(Dispatchers.IO) { PlaylistStore.reload(app, lib) } }
+                    touch?.let(::touchPlaylist)
+                }
+            }
         }
         onDone(r)
     }

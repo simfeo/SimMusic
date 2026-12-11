@@ -106,4 +106,7 @@
         <item quantity="other">%d 个播放列表</item>
     </plurals>
     <string name="rate_app">为 Sim Music 评分</string>
+    <string name="favorites">收藏</string>
+    <string name="add_to_favorites">添加到收藏</string>
+    <string name="remove_from_favorites">取消收藏</string>
 </resources>

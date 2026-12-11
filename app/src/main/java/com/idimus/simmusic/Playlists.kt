@@ -23,6 +23,10 @@ class Playlist(val path: String, val entries: List<PlaylistEntry>) {
     val tracks: List<Track> get() = entries.mapNotNull { it.track }
     /** PLS is read-only; only M3U and M3U8 are written. */
     val editable: Boolean get() = ext == "m3u" || ext == "m3u8"
+    /** Favorites are an ordinary playlist file found by its name, so they survive a reinstall. */
+    val isFavorites: Boolean get() = editable && name.equals(FAVORITES, ignoreCase = true)
+
+    companion object { const val FAVORITES = "Favorites" }
 }
 
 /**
@@ -44,7 +48,7 @@ object PlaylistStore {
         paths += mediaStorePaths(context)
         for (tree in Grants.trees(context)) walkTree(context, tree, DocumentsContract.getTreeDocumentId(tree), paths, 0)
         cached = paths.mapNotNull { p -> read(context, p)?.let { Playlist(p, parse(it, p, lib)) } }
-            .sortedWith(compareBy<Playlist, String>(Collation.labels) { it.name }.thenBy { it.path })
+            .sortedWith(compareByDescending<Playlist> { it.isFavorites }.thenBy(Collation.labels) { it.name }.thenBy { it.path })
         return cached
     }
 
@@ -224,6 +228,9 @@ object Grants {
     fun release(c: Context, tree: Uri) = runCatching {
         c.contentResolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
     }
+
+    /** Where new playlists go unless the user picks a folder; null while nothing is granted. */
+    fun defaultPlaylistDir(c: Context): String? = trees(c).firstNotNullOfOrNull(::treePath)?.let { "$it/Playlists" }
 
     fun treePath(tree: Uri): String? = docIdToPath(DocumentsContract.getTreeDocumentId(tree))
 

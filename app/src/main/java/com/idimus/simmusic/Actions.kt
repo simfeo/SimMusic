@@ -172,6 +172,28 @@ class TrackActions(
         }
     }
 
+    fun isFavorite(t: Track) = vm.isFavorite(t.id)
+
+    fun toggleFavorite(t: Track) = setFavorite(t, !vm.isFavorite(t.id))
+
+    /** The first heart creates the Favorites file, asking for a folder if none is granted yet. */
+    private fun setFavorite(t: Track, on: Boolean) {
+        vm.markFavorite(t.id, on)
+        vm.editPlaylists(null, { app ->
+            val fav = PlaylistStore.get().firstOrNull { it.isFavorites }
+            val rest = fav?.entries.orEmpty().filter { it.track?.id != t.id }
+            when {
+                fav != null -> PlaylistStore.write(app, fav, if (on) rest + PlaylistEntry("", t) else rest)
+                !on -> PlaylistStore.Result.Ok
+                else -> Grants.defaultPlaylistDir(app)?.let { PlaylistStore.create(app, it, Playlist.FAVORITES, listOf(t)).first }
+                    ?: PlaylistStore.Result.NeedsGrant(MUSIC_DIR)
+            }
+        }) {
+            vm.markFavorite(t.id, null)
+            handle(it, { setFavorite(t, on) })
+        }
+    }
+
     fun createPlaylist(dir: String, name: String, tracks: List<Track>) {
         newPlaylistFor = null
         var created: String? = null
@@ -302,6 +324,7 @@ fun TrackMenuButton(track: Track, extra: List<Pair<Int, () -> Unit>> = emptyList
             @Composable fun item(res: Int, action: () -> Unit) =
                 DropdownMenuItem({ Text(stringResource(res), color = SevenColors.text(), fontSize = 16.sp) }, { open = false; action() })
             extra.forEach { (res, action) -> item(res, action) }
+            item(if (actions.isFavorite(track)) R.string.remove_from_favorites else R.string.add_to_favorites) { actions.toggleFavorite(track) }
             item(R.string.add_to_playlist) { actions.addTo = listOf(track) }
             item(R.string.track_details) { actions.details = track }
             item(R.string.go_to_album) { afterJump(); actions.goAlbum(track.albumId) }
@@ -335,6 +358,8 @@ fun RowScope.TrailingSlot(visible: Boolean, content: @Composable () -> Unit) {
         exit = fadeOut(tween(SELECT_ANIM_MS)) + shrinkHorizontally(tween(SELECT_ANIM_MS)),
     ) { content() }
 }
+
+private const val MUSIC_DIR = "/storage/emulated/0/Music"
 
 const val SELECT_ANIM_MS = 250
 

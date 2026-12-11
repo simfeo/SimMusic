@@ -121,4 +121,7 @@
         <item quantity="other">%d плейлиста</item>
     </plurals>
     <string name="rate_app">Оцінити Sim Music</string>
+    <string name="favorites">Улюблені</string>
+    <string name="add_to_favorites">Додати до улюблених</string>
+    <string name="remove_from_favorites">Прибрати з улюблених</string>
 </resources>

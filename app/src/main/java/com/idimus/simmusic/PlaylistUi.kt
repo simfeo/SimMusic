@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -48,6 +49,11 @@ import androidx.compose.ui.unit.sp
 
 /** Path as file managers show it: the internal storage root is dropped. */
 fun displayPath(path: String): String = path.removePrefix("/storage/emulated/0/").removePrefix("/storage/emulated/0").removePrefix("/storage/")
+
+@Composable
+fun playlistTitle(pl: Playlist): String = if (pl.isFavorites) stringResource(R.string.favorites) else pl.name
+
+fun playlistIcon(pl: Playlist): ImageVector = if (pl.isFavorites) Icons.Rounded.Favorite else Icons.AutoMirrored.Rounded.QueueMusic
 
 @Composable
 fun PlaylistDialogs(actions: TrackActions, vm: MusicViewModel) {
@@ -124,7 +130,7 @@ private fun SectionLabel(res: Int) = Text(
 
 @Composable
 private fun PlaylistPickRow(pl: Playlist, onClick: () -> Unit) =
-    PickRow(Icons.AutoMirrored.Rounded.QueueMusic, pl.name, pluralStringResource(R.plurals.n_tracks, pl.tracks.size, pl.tracks.size), onClick = onClick)
+    PickRow(playlistIcon(pl), playlistTitle(pl), pluralStringResource(R.plurals.n_tracks, pl.tracks.size, pl.tracks.size), onClick = onClick)
 
 @Composable
 private fun PickRow(icon: ImageVector, title: String, subtitle: String?, accent: Boolean = false, onClick: () -> Unit) {
@@ -151,7 +157,7 @@ private fun PickRow(icon: ImageVector, title: String, subtitle: String?, accent:
 private fun NewPlaylistDialog(actions: TrackActions, vm: MusicViewModel, tracks: List<Track>) {
     val context = LocalContext.current
     var name by remember { mutableStateOf("") }
-    val defaultDir = remember(actions.grantsVersion) { Grants.trees(context).firstNotNullOfOrNull(Grants::treePath)?.let { "$it/Playlists" } }
+    val defaultDir = remember(actions.grantsVersion) { Grants.defaultPlaylistDir(context) }
     var dir by remember(defaultDir) { mutableStateOf(defaultDir) }
     val clean = name.trim().replace(Regex("""[\\/:*?"<>|]"""), "")
     val exists = dir != null && vm.playlists.any { it.path.equals("$dir/$clean.m3u8", ignoreCase = true) }

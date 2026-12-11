@@ -297,7 +297,9 @@ private fun Home(lib: Library, vm: MusicViewModel, tab: Int, onTab: (Int) -> Uni
             }
             else -> {
                 val actions = LocalActions.current
-                CardList(remember(vm.playlists) { vm.playlists.map { it.name } }, 1) {
+                // Favorites sit above the alphabet, so the letter bar covers only the rest.
+                val rest = remember(vm.playlists) { vm.playlists.filterNot { it.isFavorites } }
+                CardList(remember(rest) { rest.map { it.name } }, 1 + vm.playlists.size - rest.size) {
                     item {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(pluralStringResource(R.plurals.n_playlists, vm.playlists.size, vm.playlists.size), color = SevenColors.secondaryText(),
@@ -326,11 +328,11 @@ private fun PlaylistRow(pl: Playlist, vm: MusicViewModel, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(SevenColors.artPlaceholder()), Alignment.Center) {
-            Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, tint = SevenColors.accent, modifier = Modifier.size(28.dp))
+            Icon(playlistIcon(pl), null, tint = SevenColors.accent, modifier = Modifier.size(28.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(pl.name, color = SevenColors.text(), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(playlistTitle(pl), color = SevenColors.text(), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(pluralStringResource(R.plurals.n_tracks, n, n) + " · " + where, color = SevenColors.secondaryText(),
                 fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -360,7 +362,7 @@ private fun PlaylistScreen(pl: Playlist, vm: MusicViewModel, onBack: () -> Unit)
             PlaylistMenu(pl) { actions?.deletePlaylistAsk = pl }
         }
         Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
-            Text(pl.name, fontSize = 28.sp, fontWeight = FontWeight.Medium, color = SevenColors.text(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(playlistTitle(pl), fontSize = 28.sp, fontWeight = FontWeight.Medium, color = SevenColors.text(), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(displayPath(pl.path), fontSize = 14.sp, color = SevenColors.secondaryText(), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         // Playlist order is the user's own, so no letter index here.
@@ -371,7 +373,8 @@ private fun PlaylistScreen(pl: Playlist, vm: MusicViewModel, onBack: () -> Unit)
                 val t = e.track
                 if (t == null) MissingRow(e.raw)
                 else {
-                    val extra = if (pl.editable) listOf(R.string.remove_from_playlist to { actions?.removeFromPlaylist(pl, i); Unit }) else emptyList()
+                    // Favorites already have "Remove from favorites" in the menu.
+                    val extra = if (pl.editable && !pl.isFavorites) listOf(R.string.remove_from_playlist to { actions?.removeFromPlaylist(pl, i); Unit }) else emptyList()
                     Row2(t.id, t.title, t.artist.ifEmpty { stringResource(R.string.unknown_artist) }, highlight = vm.current?.mediaId == t.id.toString(),
                         selectKey = "t${t.id}", trailing = { TrackMenuButton(t, extra) }) {
                         // Missing lines are skipped, so the queue position counts only the found tracks before this one.
@@ -727,9 +730,22 @@ private fun FullPlayer(vm: MusicViewModel, onClose: () -> Unit) {
             }
         }
         Spacer(Modifier.height(24.dp))
-        Text(item?.mediaMetadata?.title?.toString() ?: stringResource(R.string.not_playing), color = SevenColors.text(), fontSize = 22.sp,
-            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(item?.mediaMetadata?.artist?.toString().orEmpty(), color = SevenColors.secondaryText(), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(item?.mediaMetadata?.title?.toString() ?: stringResource(R.string.not_playing), color = SevenColors.text(), fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item?.mediaMetadata?.artist?.toString().orEmpty(), color = SevenColors.secondaryText(), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            val actions = LocalActions.current
+            item?.trackId()?.let { id -> vm.library?.byId?.get(id) }?.let { t ->
+                val on = vm.isFavorite(t.id)
+                IconButton({ actions?.toggleFavorite(t) }, Modifier.offset(x = 12.dp)) {
+                    Icon(if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        stringResource(if (on) R.string.remove_from_favorites else R.string.add_to_favorites),
+                        tint = if (on) SevenColors.accent else SevenColors.secondaryText())
+                }
+            }
+        }
         Spacer(Modifier.height(16.dp))
         var dragging by remember { mutableStateOf<Float?>(null) }
         val dur = vm.duration.coerceAtLeast(1)
