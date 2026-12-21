@@ -1,5 +1,7 @@
 package com.idimus.simmusic
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -29,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
@@ -95,6 +98,7 @@ fun IndexBar(sections: List<Section>, state: LazyListState, modifier: Modifier =
     var colTop by remember { mutableFloatStateOf(0f) }
     var active by remember { mutableStateOf<Int?>(null) }
     var touchY by remember { mutableFloatStateOf(0f) }
+    val bend by animateFloatAsState(if (active != null) 1f else 0f, tween(if (active != null) 120 else 250), label = "bend")
 
     fun select(y: Float) {
         touchY = y.coerceIn(0f, height.toFloat())
@@ -115,8 +119,9 @@ fun IndexBar(sections: List<Section>, state: LazyListState, modifier: Modifier =
                     .offset {
                         val r = 35.dp.roundToPx()
                         val y = (colTop + touchY).toInt().coerceIn(18.dp.roundToPx(), constraints.maxHeight - 18.dp.roundToPx())
-                        // Bubble center sits 70dp left of the bar center (bar: 22dp wide, 8dp from the edge).
-                        IntOffset(-(19.dp.roundToPx() + 70.dp.roundToPx() - r), y - r)
+                        // Bubble center sits 98dp left of the bar center (bar: 22dp wide, 8dp from the edge),
+                        // clear of the letter bent out under the finger.
+                        IntOffset(-(19.dp.roundToPx() + 98.dp.roundToPx() - r), y - r)
                     }
                     .size(70.dp).clip(CircleShape).background(SevenColors.accent),
                 contentAlignment = Alignment.Center,
@@ -125,8 +130,7 @@ fun IndexBar(sections: List<Section>, state: LazyListState, modifier: Modifier =
         Column(
             Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).width(22.dp)
                 .heightIn(max = (sections.size * 20).dp).fillMaxHeight()
-                .clip(RoundedCornerShape(11.dp))
-                .background(if (dark) Color(0x993A3A3D) else Color(0x80E9E9EC))
+                .background(if (dark) Color(0x993A3A3D) else Color(0x80E9E9EC), RoundedCornerShape(11.dp))
                 .onSizeChanged { height = it.height.coerceAtLeast(1) }
                 .onPlaced { colTop = it.positionInParent().y }
                 .pointerInput(sections) {
@@ -146,12 +150,24 @@ fun IndexBar(sections: List<Section>, state: LazyListState, modifier: Modifier =
                 .padding(vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            val radius = with(density) { 90.dp.toPx() }
+            val shift = with(density) { 28.dp.toPx() }
             sections.forEachIndexed { i, s ->
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                // Letters near the finger arc out to the left and grow, so the finger does not hide them.
+                val d = ((i + 0.5f) / sections.size * height - touchY) / radius
+                val f = if (d * d < 1f) (1f - d * d).let { it * it } * bend else 0f
+                Box(
+                    Modifier.weight(1f).graphicsLayer {
+                        translationX = -f * shift
+                        scaleX = 1f + 0.6f * f
+                        scaleY = scaleX
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
                     val shown = step == 1 || i % step == 0 || i == sections.lastIndex
                     val dot = !shown && i % step == step / 2
                     val color = if (i == active) SevenColors.accent else if (dark) Color(0xFFA0A0A0) else Color(0xFF686868)
-                    if (shown || i == active) {
+                    if (shown || i == active || f > 0.3f) {
                         Text(s.letter, fontSize = with(density) { 11.dp.toSp() }, lineHeight = 11.sp, color = color,
                             fontWeight = if (i == active) FontWeight.Bold else FontWeight.Medium)
                     } else if (dot) {
