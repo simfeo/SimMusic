@@ -55,9 +55,4 @@ Sim Music ist komplett kostenlos: Alle Funktionen sind enthalten, ohne Käufe. K
 
 Sim Music spielt die Audiodateien ab, die auf deinem Gerät gespeichert sind. Es streamt keine Musik.
 ## Release notes
-• Playlists: findet die M3U-, M3U8- und PLS-Dateien auf deinem Handy; erstelle und bearbeite eigene
-• Favoriten: tippe auf das Herz im Player oder im Titelmenü
-• Equalizer mit Voreinstellungen und Reglern
-• Der Player öffnet sich wieder mit der letzten Warteschlange, dem Titel und der Stelle
-• Playlists und Favoriten in Android Auto
-• Die Buchstabenleiste verschwindet, wenn die Liste auf den Bildschirm passt
+• Die Buchstabenleiste biegt die Buchstaben vom Finger weg, damit du siehst, wo du bist

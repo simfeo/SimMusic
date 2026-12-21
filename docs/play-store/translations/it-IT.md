@@ -55,9 +55,4 @@ Sim Music è completamente gratis: tutte le funzioni sono incluse, senza acquist
 
 Sim Music riproduce i file audio salvati sul dispositivo. Non offre musica in streaming.
 ## Release notes
-• Playlist: trova i file M3U, M3U8 e PLS del telefono; crea e modifica le tue
-• Preferiti: tocca il cuore nel lettore o nel menu del brano
-• Equalizzatore con preset e cursori per banda
-• Il lettore si riapre con l'ultima coda, l'ultimo brano e la posizione
-• Playlist e preferiti in Android Auto
-• La barra delle lettere scompare quando l'elenco sta tutto sullo schermo
+• La barra delle lettere sposta le lettere lontano dal dito, così vedi dove sei
